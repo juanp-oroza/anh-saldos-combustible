@@ -1,0 +1,28 @@
+{
+  "ultima_ejecucion_inicio": "2026-12-23T12:14:40-04:00",
+  "ultima_ejecucion_fin": "2026-12-23T12:16:02-04:00",
+  "estado": "ok",
+  "registros_obtenidos": 1264,
+  "fecha_dato_mas_reciente": "2026-12-23T12:15:15",
+  "campos_faltantes_o_nulos": [],
+  "mensaje_error": null,
+  "estaciones": 594,
+  "por_combustible": {
+    "Gasolina": 591,
+    "Diésel": 543,
+    "Gasolina Premium": 91,
+    "Diésel ULS": 39
+  },
+  "peticiones": 36,
+  "programado_desde": "2026-12-23T12:14:40-04:00",
+  "fotos_faltantes": [],
+  "corridas": [
+    {
+      "fecha_consulta": "2026-12-23T12:14:40-04:00",
+      "estado": "ok",
+      "registros": 1264,
+      "mensaje_error": null,
+      "origen": "workflow_dispatch"
+    }
+  ]
+}

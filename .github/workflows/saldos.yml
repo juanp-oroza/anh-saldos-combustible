@@ -1,0 +1,45 @@
+# Foto de saldos de combustible, 6 veces al dia. GitHub usa UTC: La Paz = UTC-4.
+name: Fotos de saldos
+
+on:
+  schedule:
+    - cron: "7 1,10,13,16,19,22 * * *"   # 21:07, 06:07, 09:07, 12:07, 15:07 y 18:07 en La Paz
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: saldos-anh
+  cancel-in-progress: false
+
+jobs:
+  saldos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: America/La_Paz
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python saldos.py
+      - name: Guardar
+        if: always()   # si la foto fallo, igual se guarda el motivo en status_saldos.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for ruta in data status_saldos.json; do
+            if [ -e "$ruta" ]; then git add "$ruta"; fi
+          done
+          if git diff --cached --quiet; then echo "Sin cambios"; exit 0; fi
+          git commit -q -m "Saldos $(date '+%F %H:%M')"
+          for intento in 1 2 3; do
+            if git pull --rebase && git push; then exit 0; fi
+            echo "Intento $intento fallo"
+            sleep $((intento * 10))
+          done
+          exit 1

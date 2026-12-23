@@ -1,0 +1,2 @@
+# Sin conversion de saltos de linea, para que git pull no vea cambios falsos en Windows
+* -text
