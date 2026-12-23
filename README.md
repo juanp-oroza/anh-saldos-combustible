@@ -1,7 +1,7 @@
 # Saldos de combustible por estación de servicio en Bolivia
 
 **Fotos periódicas de los litros de gasolina y diésel disponibles en cada estación de servicio de Bolivia, según la Agencia
-Nacional de Hidrocarburos (ANH), tomadas automáticamente hasta seis veces al día.**
+Nacional de Hidrocarburos (ANH), tomadas automáticamente varias veces al día.**
 
 La ANH muestra el saldo del momento en su mapa [¿Dónde hay combustible?](https://abastecimiento.prod.anh.gob.bo/), pero ese mapa
 no ofrece el historial. Este proyecto guarda cada consulta para poder estudiar el abastecimiento en el tiempo.
@@ -10,7 +10,7 @@ no ofrece el historial. Este proyecto guarda cada consulta para poder estudiar e
 |---|---|
 | **Cobertura** | Los 9 departamentos; 594 estaciones al 23-dic-2026 |
 | **Desde** | 23 de diciembre de 2026 |
-| **Frecuencia** | 06:07, 09:07, 12:07, 15:07, 18:07 y 21:07 (hora de La Paz), con GitHub Actions |
+| **Frecuencia** | 06:07, 15:07, 18:07 y 21:07 (hora de La Paz), más las que logre tomar GitHub Actions |
 | **Combustibles** | Gasolina, Diésel, Gasolina Premium, Diésel ULS |
 | **Autor** | Juan Pablo Oroza Zambrana |
 
@@ -57,7 +57,8 @@ print(sin_saldo)                                   # proporción de estaciones e
 - **Filtra por `edad_horas`.** Hay estaciones cuyo último dato es de hace meses, incluso de 2025, y siguen apareciendo.
 - **Los errores de la fuente no se corrigen.** El 23-dic-2026, por ejemplo, una estación de Cochabamba figuraba con más de un
   millón de litros.
-- **Las horas no son exactas.** GitHub puede atrasar o saltarse corridas. Usa siempre `fecha_consulta`, no el horario programado.
+- **Las fotos no están igualmente espaciadas.** Las cuatro fijas las toma la PC del autor, si está disponible. GitHub Actions
+  agrega otras como respaldo, a horas irregulares, porque atrasa o se salta corridas. Usa siempre `fecha_consulta`.
 - **Una foto tarda cerca de un minuto y medio**, así que las estaciones no se leen en el mismo instante.
 - Si falla una consulta, se reintenta dos veces; si sigue fallando, esa foto no se guarda, para no publicar datos a medias.
 - Ante cualquier diferencia, prevalece lo que publica la ANH.
@@ -66,7 +67,8 @@ print(sin_saldo)                                   # proporción de estaciones e
 
 ```
 pip install -r requirements.txt
-python saldos.py
+python saldos.py            # toma la foto
+python saldos.py --subir    # además hace commit y push
 ```
 
 Hace 36 consultas, con pausas de 1 a 3 segundos. Pruebas sin internet: `pip install pytest` y `python -m pytest tests -q`.

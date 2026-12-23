@@ -1,14 +1,16 @@
 # -*- coding: utf-8 -*-
 """Foto de los saldos de combustible por estacion de servicio en Bolivia.
 
-    python saldos.py
+    python saldos.py            # toma la foto y la guarda en data/
+    python saldos.py --subir    # ademas hace commit y push
 
 Consulta la API publica del mapa "Donde hay combustible?" de la Agencia Nacional de Hidrocarburos (ANH)
-y agrega una foto a data/saldos_historico/AAAA-MM-DD.csv (fecha de La Paz). Corre en GitHub Actions.
+y agrega una foto a data/saldos_historico/AAAA-MM-DD.csv (fecha de La Paz). Corre en la PC del autor y, de respaldo, en GitHub Actions.
 Si la API niega el acceso o pide verificacion humana, no se esquiva: se anota en status_saldos.json y se termina.
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import datetime as dt
 import io
@@ -17,6 +19,7 @@ import logging
 import os
 import random
 import re
+import subprocess
 import sys
 import time
 from collections import Counter
@@ -33,7 +36,7 @@ TZ = dt.timezone(dt.timedelta(hours=-4))  # America/La_Paz, sin horario de veran
 PRODUCTOS = {0: "Gasolina", 1: "Diésel", 2: "Gasolina Premium", 3: "Diésel ULS"}
 DEPARTAMENTOS = {1: "Chuquisaca", 2: "La Paz", 3: "Cochabamba", 4: "Oruro", 5: "Potosí",
                  6: "Tarija", 7: "Santa Cruz", 8: "Beni", 9: "Pando"}
-HORAS_FOTO, MINUTO_FOTO = (6, 9, 12, 15, 18, 21), 7  # el cron del workflow, en hora de La Paz
+HORAS_FOTO, MINUTO_FOTO = (6, 15, 18, 21), 7  # las que no deben faltar; GitHub puede agregar otras
 CAMPOS_FOTO = ["fecha_consulta", "id_estacion", "tipo_combustible", "departamento", "saldo_litros", "estado",
                "con_venta", "fecha_actualizacion", "edad_horas"]
 CLAVE_FOTO = ("fecha_consulta", "id_estacion", "tipo_combustible")
@@ -216,26 +219,91 @@ def fotos_faltantes(corridas: list[dict], desde: str) -> list[dict]:
             continue
         faltan.append({"programada": esta.isoformat(),
                        "motivo": f"fallo: {tramo[0]['mensaje_error']}" if tramo else
-                       "GitHub no la ejecuto, o la atraso hasta despues de la siguiente"})
+                       "no la tomo ni la PC ni GitHub"})
     return faltan[::-1]
 
 
-def main() -> int:
+# ------------------------------------------------------------------ git
+
+def git(*args: str) -> str:
+    """Nunca pide credenciales en pantalla: si faltan, falla."""
+    entorno = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never", "GIT_EDITOR": "true"}
+    try:
+        p = subprocess.run(["git", *args], cwd=AQUI, env=entorno, capture_output=True, timeout=120, encoding="utf-8",
+                           errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise RuntimeError(f"git {args[0]}: {type(e).__name__}") from e
+    if p.returncode:
+        raise RuntimeError(f"git {args[0]}: {limpio(p.stderr or p.stdout)[-300:]}")
+    return p.stdout.strip()
+
+
+def traer() -> None:
+    """Trae lo ultimo del repo. Si la PC y GitHub guardaron a la vez, las fotos se unen (.gitattributes, merge=union)."""
+    try:
+        git("pull", "--rebase", "--autostash", "-X", "theirs", "origin", "main")
+    except RuntimeError:
+        if any((AQUI / ".git" / d).exists() for d in ("rebase-merge", "rebase-apply")):
+            git("rebase", "--abort")
+        raise
+
+
+def subir() -> None:
+    git("add", "--", "data", "status_saldos.json")
+    if git("diff", "--cached", "--name-only"):
+        git("commit", "-q", "-m", f"Saldos {ahora():%Y-%m-%d %H:%M}")
+    for intento in range(3):
+        traer()
+        try:
+            git("push", "-q", "origin", "HEAD:main")
+            return
+        except RuntimeError as e:
+            if intento == 2:
+                raise
+            log.warning("Push rechazado, se reintenta: %s", e)
+            time.sleep(5)
+
+
+def leer_status() -> dict:
+    try:
+        return json.loads(STATUS.read_text(encoding="utf-8")) if STATUS.exists() else {}
+    except ValueError as e:
+        log.warning("status_saldos.json estaba danado y se rehace: %s", e)
+        return {}
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(description="Foto de los saldos de combustible de la ANH")
+    p.add_argument("--subir", action="store_true", help="hacer commit y push de la foto")
+    args = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", stream=sys.stdout)
     inicio, avisos, filas, n, error = ahora(), [], [], 0, None
     try:
         filas, n = consultar(avisos.append)
+    except Exception as e:
+        log.exception("Fallo la consulta")
+        error = f"{type(e).__name__}: {limpio(e)[:400]}"
+    if (AQUI / ".git").exists():
+        try:
+            traer()  # justo antes de escribir, para no chocar con la otra maquina
+        except RuntimeError as e:
+            log.warning("No se pudo traer lo ultimo del repo; se guarda igual: %s", e)
+    try:
+        if error:
+            raise ErrorApi(error)
         nuevas = guardar_foto(filas, inicio)
         guardar_estaciones(filas, inicio)
         log.info("Foto %s: %d filas de %d estaciones", inicio.isoformat(), nuevas, len({f["id_estacion"] for f in filas}))
     except Exception as e:
-        log.exception("Fallo la foto de saldos")
-        filas, error = [], f"{type(e).__name__}: {limpio(e)[:400]}"
+        if not error:
+            log.exception("Fallo al guardar la foto")
+            error = f"{type(e).__name__}: {limpio(e)[:400]}"
+        filas = []
     for a in avisos:
         log.warning(a)
     estado = "error" if error else "parcial" if avisos else "ok"
     mensaje = error or "; ".join(avisos)[:500] or None
-    previo = json.loads(STATUS.read_text(encoding="utf-8")) if STATUS.exists() else {}
+    previo = leer_status()
     corridas = ([{"fecha_consulta": inicio.isoformat(), "estado": estado, "registros": len(filas), "mensaje_error": mensaje,
                   "origen": os.environ.get("GITHUB_EVENT_NAME") or "pc"}] + previo.get("corridas", []))[:MAX_CORRIDAS]
     desde = previo.get("programado_desde") or inicio.isoformat()
@@ -251,6 +319,13 @@ def main() -> int:
         "programado_desde": desde, "fotos_faltantes": fotos_faltantes(corridas, desde), "corridas": corridas,
     }, ensure_ascii=False, indent=2) + "\n")
     log.info("Fin: %s, %d registros", estado, len(filas))
+    if args.subir:
+        try:
+            subir()
+            log.info("Subido a GitHub")
+        except RuntimeError as e:
+            log.error("La foto quedo guardada, pero no se pudo subir; se sube con la proxima: %s", e)
+            return 1 if error else 2
     return 1 if error else 0
 
 

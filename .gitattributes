@@ -1,2 +1,4 @@
 # Sin conversion de saltos de linea, para que git pull no vea cambios falsos en Windows
 * -text
+# Si la PC y GitHub agregan fotos al mismo dia, se conservan las dos
+data/saldos_historico/*.csv -text merge=union
