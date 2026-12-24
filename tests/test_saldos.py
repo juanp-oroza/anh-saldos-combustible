@@ -63,9 +63,20 @@ def test_bloqueos_no_se_esquivan(aislado, monkeypatch, caso, texto):
 
 
 def test_fotos_faltantes(monkeypatch):
-    monkeypatch.setattr(saldos, "ahora", lambda: dt.datetime(2026, 12, 25, 6, 30, tzinfo=saldos.TZ))
-    corrida = lambda h, estado="ok", m=None: {"fecha_consulta": f"2026-12-24T{h}:00-04:00", "estado": estado, "mensaje_error": m}
-    lista = [corrida("06:20"), corrida("10:50"), corrida("16:10", "error", "HTTP 403"), corrida("18:30"), corrida("21:09")]
+    monkeypatch.setattr(saldos, "ahora", lambda: dt.datetime(2026, 12, 24, 22, 0, tzinfo=saldos.TZ))
+    corrida = lambda h, estado="ok", m=None: {"fecha_consulta": f"2026-12-24T{h}-04:00", "estado": estado, "mensaje_error": m}
+    lista = [corrida("05:07:00"), corrida("10:07:01"), corrida("12:20:00", "error", "HTTP 403"), corrida("15:30:00", "error", "x"),
+             corrida("15:40:00"), corrida("19:07:00")]
+    f = {x["programada"][11:16]: x["motivo"] for x in saldos.fotos_faltantes(lista, "2026-12-24T00:00:00-04:00")}
+    assert sorted(f) == ["09:07", "12:07"]  # 21:07 aun esta dentro de la tolerancia
+    assert "10:07" in f["09:07"] and "HTTP 403" in f["12:07"]
+    assert len(saldos.fotos_faltantes([], "2026-12-24T12:00:00-04:00")) == 3
+
+
+def test_dia_real_sin_fotos_de_la_manana(monkeypatch):
+    """24-dic-2026: hubo foto a las 06:07 y recien otra a las 13:11, y fotos_faltantes decia []."""
+    monkeypatch.setattr(saldos, "ahora", lambda: dt.datetime(2026, 12, 24, 18, 8, tzinfo=saldos.TZ))
+    lista = [{"fecha_consulta": f"2026-12-24T{h}-04:00", "estado": "ok", "mensaje_error": None}
+             for h in ("18:07:02", "15:07:03", "13:11:43", "06:07:03", "03:19:28")]
     f = saldos.fotos_faltantes(lista, "2026-12-24T00:00:00-04:00")
-    assert [x["programada"][11:16] for x in f] == ["15:07"]
-    assert "HTTP 403" in f[0]["motivo"]
+    assert [x["programada"][11:16] for x in f] == ["12:07", "09:07"]

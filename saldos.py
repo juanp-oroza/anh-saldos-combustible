@@ -36,7 +36,8 @@ TZ = dt.timezone(dt.timedelta(hours=-4))  # America/La_Paz, sin horario de veran
 PRODUCTOS = {0: "Gasolina", 1: "Diésel", 2: "Gasolina Premium", 3: "Diésel ULS"}
 DEPARTAMENTOS = {1: "Chuquisaca", 2: "La Paz", 3: "Cochabamba", 4: "Oruro", 5: "Potosí",
                  6: "Tarija", 7: "Santa Cruz", 8: "Beni", 9: "Pando"}
-HORAS_FOTO, MINUTO_FOTO = (6, 15, 18, 21), 7  # las que no deben faltar; GitHub puede agregar otras
+HORAS_FOTO, MINUTO_FOTO = (6, 9, 12, 15, 18, 21), 7  # las que no deben faltar; GitHub puede agregar otras
+TOLERANCIA = dt.timedelta(minutes=60)  # antes o despues del horario
 CAMPOS_FOTO = ["fecha_consulta", "id_estacion", "tipo_combustible", "departamento", "saldo_litros", "estado",
                "con_venta", "fecha_actualizacion", "edad_horas"]
 CLAVE_FOTO = ("fecha_consulta", "id_estacion", "tipo_combustible")
@@ -46,7 +47,7 @@ INTENTOS = 3               # 1 intento y 2 reintentos por consulta
 LIMITE = (15, 40)          # segundos para conectar y para responder
 MAX_SEGUNDOS = 8 * 60      # el workflow corta a los 10 minutos: asi alcanza a guardar el motivo
 MAX_DIAS_DATO = 2
-MAX_CORRIDAS = 200         # corridas que recuerda status_saldos.json (un mes a 6 por dia)
+MAX_CORRIDAS = 400         # corridas que recuerda status_saldos.json: un mes entre la PC y GitHub
 PAUSA = (1.0, 3.0)
 
 log = logging.getLogger("saldos")
@@ -204,22 +205,28 @@ def guardar_estaciones(filas: list[dict], sello: dt.datetime) -> None:
 
 
 def fotos_faltantes(corridas: list[dict], desde: str) -> list[dict]:
-    """Fotos programadas que no estan, con su motivo. Cada una puede llegar hasta la hora de la siguiente."""
-    inicio = max(dt.datetime.fromisoformat(desde), ahora() - dt.timedelta(days=30))
-    dia, horarios = inicio.date(), []
-    while dia <= ahora().date() + dt.timedelta(days=1):
-        horarios += [dt.datetime(dia.year, dia.month, dia.day, h, MINUTO_FOTO, tzinfo=TZ) for h in HORAS_FOTO]
+    """Horarios sin una foto a TOLERANCIA o menos, con su motivo. Cada uno se evalua cuando vence su tolerancia."""
+    ya = ahora()
+    inicio = max(dt.datetime.fromisoformat(desde), ya - dt.timedelta(days=30))
+    tomadas = [(dt.datetime.fromisoformat(c["fecha_consulta"]), c) for c in corridas]
+    faltan, dia = [], inicio.date()
+    while dia <= ya.date():
+        for h in HORAS_FOTO:
+            hora = dt.datetime(dia.year, dia.month, dia.day, h, MINUTO_FOTO, tzinfo=TZ)
+            if hora < inicio or hora + TOLERANCIA >= ya:
+                continue
+            cerca = [c for t, c in tomadas if abs(t - hora) <= TOLERANCIA]
+            if any(c["estado"] != "error" for c in cerca):
+                continue
+            if cerca:
+                motivo = f"fallo: {cerca[0]['mensaje_error']}"
+            else:
+                motivo = f"sin foto a {TOLERANCIA.seconds // 60} minutos o menos"
+                buenas = [t for t, c in tomadas if c["estado"] != "error"]
+                if buenas:
+                    motivo += f"; la mas cercana es de {min(buenas, key=lambda t: abs(t - hora)):%Y-%m-%d %H:%M}"
+            faltan.append({"programada": hora.isoformat(), "motivo": motivo})
         dia += dt.timedelta(days=1)
-    faltan = []
-    for esta, siguiente in zip(horarios, horarios[1:]):
-        if esta < inicio or siguiente > ahora():
-            continue
-        tramo = [c for c in corridas if esta <= dt.datetime.fromisoformat(c["fecha_consulta"]) < siguiente]
-        if any(c["estado"] != "error" for c in tramo):
-            continue
-        faltan.append({"programada": esta.isoformat(),
-                       "motivo": f"fallo: {tramo[0]['mensaje_error']}" if tramo else
-                       "no la tomo ni la PC ni GitHub"})
     return faltan[::-1]
 
 

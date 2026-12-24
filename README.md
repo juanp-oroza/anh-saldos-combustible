@@ -10,7 +10,7 @@ no ofrece el historial. Este proyecto guarda cada consulta para poder estudiar e
 |---|---|
 | **Cobertura** | Los 9 departamentos; 594 estaciones al 23-dic-2026 |
 | **Desde** | 23 de diciembre de 2026 |
-| **Frecuencia** | 06:07, 15:07, 18:07 y 21:07 (hora de La Paz), más las que logre tomar GitHub Actions |
+| **Frecuencia** | 06:07, 09:07, 12:07, 15:07, 18:07 y 21:07 (hora de La Paz), más las que agregue GitHub Actions |
 | **Combustibles** | Gasolina, Diésel, Gasolina Premium, Diésel ULS |
 | **Autor** | Juan Pablo Oroza Zambrana |
 
@@ -20,7 +20,7 @@ no ofrece el historial. Este proyecto guarda cada consulta para poder estudiar e
 |---|---|---|
 | `data/saldos_historico/AAAA-MM-DD.csv` | foto × estación × combustible | Todas las fotos de ese día |
 | `data/estaciones.csv` | estación | Nombre, departamento, dirección y coordenadas |
-| `status_saldos.json` | corrida | Resultado de las últimas 200 y fotos programadas que faltan, con su motivo |
+| `status_saldos.json` | corrida | Resultado de las últimas 400 y, en `fotos_faltantes`, los horarios sin foto a 60 minutos o menos, con su motivo |
 
 ### Diccionario de las fotos
 
@@ -57,7 +57,7 @@ print(sin_saldo)                                   # proporción de estaciones e
 - **Filtra por `edad_horas`.** Hay estaciones cuyo último dato es de hace meses, incluso de 2025, y siguen apareciendo.
 - **Los errores de la fuente no se corrigen.** El 23-dic-2026, por ejemplo, una estación de Cochabamba figuraba con más de un
   millón de litros.
-- **Las fotos no están igualmente espaciadas.** Las cuatro fijas las toma la PC del autor, si está disponible. GitHub Actions
+- **Las fotos no están igualmente espaciadas.** Las seis fijas las toma la PC del autor, si está disponible. GitHub Actions
   agrega otras como respaldo, a horas irregulares, porque atrasa o se salta corridas. Usa siempre `fecha_consulta`.
 - **Una foto tarda cerca de un minuto y medio**, así que las estaciones no se leen en el mismo instante.
 - Si falla una consulta, se reintenta dos veces; si sigue fallando, esa foto no se guarda, para no publicar datos a medias.
