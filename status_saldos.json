@@ -1,9 +1,9 @@
 {
-  "ultima_ejecucion_inicio": "2026-12-24T19:25:19-04:00",
-  "ultima_ejecucion_fin": "2026-12-24T19:26:46-04:00",
+  "ultima_ejecucion_inicio": "2026-12-24T19:28:02-04:00",
+  "ultima_ejecucion_fin": "2026-12-24T19:29:23-04:00",
   "estado": "ok",
   "registros_obtenidos": 1264,
-  "fecha_dato_mas_reciente": "2026-12-24T19:25:49",
+  "fecha_dato_mas_reciente": "2026-12-24T19:28:34",
   "campos_faltantes_o_nulos": [],
   "mensaje_error": null,
   "estaciones": 594,
@@ -15,8 +15,28 @@
   },
   "consultas": 36,
   "programado_desde": "2026-12-23T12:14:40-04:00",
-  "fotos_faltantes": [],
+  "fotos_faltantes": [
+    {
+      "programada": "2026-12-24T12:07:00-04:00",
+      "motivo": "sin foto a 60 minutos o menos; la mas cercana es de 2026-12-24 13:11"
+    },
+    {
+      "programada": "2026-12-24T09:07:00-04:00",
+      "motivo": "sin foto a 60 minutos o menos; la mas cercana es de 2026-12-24 06:07"
+    },
+    {
+      "programada": "2026-12-23T15:07:00-04:00",
+      "motivo": "sin foto a 60 minutos o menos; la mas cercana es de 2026-12-23 16:34"
+    }
+  ],
   "corridas": [
+    {
+      "fecha_consulta": "2026-12-24T19:28:02-04:00",
+      "estado": "ok",
+      "registros": 1264,
+      "mensaje_error": null,
+      "origen": "pc"
+    },
     {
       "fecha_consulta": "2026-12-24T19:25:19-04:00",
       "estado": "ok",
