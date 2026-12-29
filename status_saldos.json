@@ -1,9 +1,9 @@
 {
-  "ultima_ejecucion_inicio": "2026-12-29T00:11:24-04:00",
-  "ultima_ejecucion_fin": "2026-12-29T00:12:52-04:00",
+  "ultima_ejecucion_inicio": "2026-12-29T06:07:07-04:00",
+  "ultima_ejecucion_fin": "2026-12-29T06:08:25-04:00",
   "estado": "ok",
   "registros_obtenidos": 1264,
-  "fecha_dato_mas_reciente": "2026-12-29T00:11:29",
+  "fecha_dato_mas_reciente": "2026-12-29T06:07:31",
   "campos_faltantes_o_nulos": [],
   "mensaje_error": null,
   "estaciones": 594,
@@ -30,6 +30,13 @@
     }
   ],
   "corridas": [
+    {
+      "fecha_consulta": "2026-12-29T06:07:07-04:00",
+      "estado": "ok",
+      "registros": 1264,
+      "mensaje_error": null,
+      "origen": "pc"
+    },
     {
       "fecha_consulta": "2026-12-29T00:11:24-04:00",
       "estado": "ok",
